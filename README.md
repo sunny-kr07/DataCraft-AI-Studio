@@ -415,7 +415,7 @@ npm run build
 From the repository root:
 
 ```bash
-python scripts/deployment_smoke.py --base-url https://YOUR-VERCEL-DOMAIN.vercel.app
+python scripts/deployment_smoke.py --base-url https://data-craft-ai-studio.vercel.app
 ```
 
 The smoke test checks the application shell, frontend-to-API health proxy, authentication requirement for dataset listing, and applicable security headers. It does not create, modify, or delete datasets.
