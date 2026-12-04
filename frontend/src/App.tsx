@@ -211,7 +211,7 @@ const VIEW_LABELS: Record<WorkspaceView, string> = {
   analyst: 'AI Analyst',
   history: 'Analysis history',
   reports: 'Report history',
-  cleaning: 'Cleaning history',
+  cleaning: 'Data cleaning',
 }
 
 const VIEW_DESCRIPTIONS: Record<WorkspaceView, string> = {
@@ -862,6 +862,7 @@ function App() {
             {navItem('overview', <LayoutDashboard size={18} />)}
             {navItem('preview', <Table2 size={18} />)}
             {navItem('quality', <Search size={18} />)}
+            {navItem('cleaning', <Eraser size={18} />)}
           </div>
           <div className="nav-group">
             <p className="nav-caption">ANALYZE</p>
@@ -873,7 +874,6 @@ function App() {
             <p className="nav-caption">MANAGE</p>
             {navItem('history', <History size={18} />)}
             {navItem('reports', <FileSpreadsheet size={18} />)}
-            {navItem('cleaning', <Eraser size={18} />)}
           </div>
         </nav>
 

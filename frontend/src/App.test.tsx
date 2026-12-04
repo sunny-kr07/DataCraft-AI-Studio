@@ -408,7 +408,9 @@ describe('DataCraft AI Studio workspace', () => {
     render(<App />)
 
     expect(await screen.findByRole('heading', { name: 'Overview' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Cleaning history' }))
+    const cleaningNavItem = screen.getByRole('button', { name: 'Data cleaning' })
+    expect(screen.getByText('WORKSPACE').parentElement).toContainElement(cleaningNavItem)
+    fireEvent.click(cleaningNavItem)
     fireEvent.click(screen.getByRole('button', { name: 'Expand cleaning studio' }))
     fireEvent.click(screen.getByRole('button', { name: /find suggestions/i }))
 
