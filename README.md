@@ -1,6 +1,19 @@
-# DataCraft AI Studio
+<p align="center">
+  <img src="frontend/public/datacraft-ai-studio-logo.png" alt="DataCraft AI Studio Logo" width="150" />
+</p>
 
-**An AI-assisted data analytics workspace that turns CSV and Excel files into clean, explainable, and actionable insights.**
+<h1 align="center">DataCraft AI Studio</h1>
+
+<p align="center">
+  An AI-powered data analysis platform that transforms raw datasets
+  into clean, insightful, and actionable reports.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3776AB?style=flat&logo=python&logoColor=white" />
+  <img src="https://img.shields.io/badge/FastAPI-009688?style=flat&logo=fastapi&logoColor=white" />
+  <img src="https://img.shields.io/badge/React-61DAFB?style=flat&logo=react&logoColor=black" />
+</p>
 
 <p align="center">
   <a href="https://data-craft-ai-studio.vercel.app">Live Demo</a>
