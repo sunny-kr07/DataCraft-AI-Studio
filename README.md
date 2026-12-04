@@ -1,206 +1,507 @@
-# DataCraft AI Studio — AI Data Analysis Copilot
+# DataCraft AI Studio
 
-DataCraft AI Studio turns a CSV or Excel workbook into a deterministic, inspectable analysis workspace. Implemented milestones cover validated uploads, schema inference, searchable previews, data-quality profiling, approval-based versioned cleaning, and schema-aware exploratory analytics.
+**An AI-assisted data analytics workspace that turns CSV and Excel files into clean, explainable, and actionable insights.**
 
-## Implemented scope
+<p align="center">
+  <a href="https://data-craft-ai-studio.vercel.app">Live Demo</a>
+</p>
 
-- CSV and `.xlsx` ingestion (UTF-8 CSV only), with file, row, column, and expanded-workbook limits.
-- Generated storage identifiers; original files are preserved and can be downloaded unchanged.
-- SQLite-backed local metadata and a server-managed upload directory.
-- Preview, inferred column roles/types, missingness, duplicate rows, distinct counts, and numeric summaries.
-- Responsive dataset workspace, sample retail data, and computed completeness chart.
-- Workspace views for Overview, Data preview, Data quality, Explore, AI insights, AI Analyst, Analysis history, Report history, and Cleaning history, with grouped/collapsible navigation, bookmarkable dataset/view URLs, browser back/forward support, and retained local state for visited analysis panels.
-- Paginated and searchable data preview with client-side column sorting and highlighted missing values; charts use readable Inter typography and responsive layouts.
-- Overview includes key dataset metrics, next-step shortcuts, and compact calculated business findings. Full insight cards distinguish verified calculations from optional AI-assisted hypotheses.
-- Deterministic cleaning suggestions for missing values (median/mode), text whitespace, and exact duplicates.
-- Before/after previews; proposals must be explicitly approved before they can be applied.
-- New immutable dataset versions, restore-original as a new version, and before/after metrics in the audit log.
-- A non-destructive **Clear session** dashboard action. It clears the active view for the current browser tab without deleting saved data.
-- EDA summary statistics, a documented data-quality score, numeric correlations, and schema-aware chart recommendations.
-- Validated bar, line, scatter, and histogram APIs with bounded results and deterministic chart rendering.
-- Exact-value category filters and a chart-data table with CSV export.
-- IQR anomaly candidates with row references and explicit review-only wording.
-- Automatic business insights from deterministic active-version calculations: revenue/profit/cost and quantity KPIs where columns support them, monthly trends, grouped regional/customer/product performance, profitability ratios, data-quality findings, and IQR review candidates. Generic numeric columns are not mislabeled as business metrics.
-- Premium insight cards with supporting metrics, bounded charts, severity, calculation/source details, limitations, and explicit opt-in Gemma explanations and follow-up answers with evidence references.
-- An AI Analyst with local deterministic routing for clear questions, and Gemma planning for less direct questions; calculations always run through validated Python tools or DuckDB.
-- Auto, Tool-based, and SQL Analyst modes; provider failures use clearly labeled deterministic routes/templates only when a question has an unambiguous supported interpretation. Ambiguous requests are not guessed.
-- Read-only DuckDB execution with SQLGlot parsing, active-dataset/column/function allowlists, external access disabled, a five-second timeout, memory cap, and 500-row response cap.
-- Named Analyst sessions with server-persisted turns, dataset isolation, version-aware transcripts, and up to five bounded prior turns for consented provider planning.
-- Opt-in local Analyst history with reopenable evidence and results, scoped to the dataset and version used for each question.
-- Dedicated Analyst history view with search and execution-mode filters.
-- Browser-local report download history with version-specific report regeneration.
-- Active-version CSV export with spreadsheet-formula escaping, plus downloadable PDF quality/profile/statistics/correlation reports.
+DataCraft AI Studio helps users move from raw tabular data to a structured analysis workflow. Upload a dataset, inspect its quality, review suggested cleaning operations, explore statistics and visualizations, ask analytical questions, and export reports—all from one workspace.
 
-The workspace now supports self-service accounts with salted scrypt password hashes, opaque server-side sessions in HttpOnly cookies, CSRF protection for mutations, and per-user dataset isolation. Registration is open; email verification, password recovery, MFA, and account deletion are not implemented. PostgreSQL persistence is supported alongside the default SQLite local mode. Analyst history retention is configurable; deterministic business-insight calculations have a synthetic benchmark suite.
+> **Demo deployment:** The frontend is hosted on Vercel and the FastAPI backend is hosted on Render. The current demo uses Render's free instance and temporary local storage. Uploaded files and SQLite-backed application data can be lost when the backend restarts, redeploys, or spins down. Do not use the demo for important or sensitive data.
 
-The API applies configurable general, AI, and account rate limits (120 requests/minute, 15/minute, and 10/minute by default) using atomic fixed-window counters in the configured metadata database. PostgreSQL deployments therefore share counters across application instances. Client addresses are HMACed with `INSIGHTAI_RATE_LIMIT_HASH_KEY` before storage; production requires this stable secret. Rate-limit checks fail closed if the metadata database is unavailable.
+---
 
-Forwarded client/protocol headers are ignored unless the immediate peer belongs to a network in `INSIGHTAI_TRUSTED_PROXY_CIDRS`. Uvicorn's implicit proxy-header trust is disabled so a request cannot bypass that check. Production startup requires an explicit proxy CIDR list; configure only the exact ingress networks you have verified, never `*` or `0.0.0.0/0`. Set `INSIGHTAI_HISTORY_RETENTION_DAYS` to a positive number to remove older saved Analyst answers and inactive named sessions at application startup; `0` (the default) retains history indefinitely. Dataset files, versions, and cleaning audit logs are not affected by this setting.
+## Live application
 
-Datasets created before accounts existed have no owner and are hidden from everyone. To adopt them, set `INSIGHTAI_LEGACY_OWNER_EMAIL` to the email of the account that should own them; that matching account claims all unowned datasets the next time it registers or signs in. Left empty (the default), nobody claims them automatically, so open registration cannot hand old data to an arbitrary first visitor. Production must set `INSIGHTAI_ENV=production` and `INSIGHTAI_COOKIE_SECURE=true` behind HTTPS.
+- **Frontend:** https://data-craft-ai-studio.vercel.app
+- **Backend:** https://datacraft-ai-studio.onrender.com
+- **Health check:** https://datacraft-ai-studio.onrender.com/api/v1/health
 
-## Local setup
+The API's interactive documentation (`/docs`) is protected by the application's authentication middleware in the current configuration. The public health endpoint is the recommended deployment check.
 
-Requirements: Python 3.11+, Node.js 20+, and npm.
+---
+
+## Features
+
+### Dataset ingestion and profiling
+- Upload CSV and Excel (`.xlsx`) datasets.
+- Validate file structure and enforce upload, row, and column limits.
+- Preview and search dataset rows.
+- Infer column types and roles.
+- Inspect missing values, duplicate rows, distinct values, and numerical summaries.
+
+### Data cleaning
+- Generate cleaning proposals for missing values, whitespace, and exact duplicates.
+- Preview the impact before applying changes.
+- Explicitly approve or reject proposed operations.
+- Preserve the original upload and create versioned cleaned datasets.
+- Review cleaning history and restore the original as a new version.
+
+### Exploratory data analysis
+- View descriptive statistics, data-quality scores, and correlations.
+- Generate schema-aware bar, line, scatter, and histogram charts.
+- Filter charts by exact categorical values.
+- Review IQR-based anomaly candidates.
+- Export chart data to CSV.
+
+### Business insights
+- Calculate supported KPIs, trends, segment comparisons, and data-quality findings.
+- Display supporting metrics and evidence for calculated findings.
+- Request optional AI explanations and follow-up guidance with explicit consent.
+
+### AI Analyst
+- Ask natural-language questions about the active dataset.
+- Choose Auto, Tool-based, or SQL analysis modes.
+- Use deterministic Python tools or validated, read-only DuckDB SQL for calculations.
+- Review generated SQL and supporting evidence.
+- Save and reopen dataset-scoped Analyst sessions and opted-in analysis history.
+
+### Reports and exports
+- Download the original uploaded dataset.
+- Export the active dataset version as spreadsheet-safe CSV.
+- Generate PDF reports containing dataset quality, schema, statistics, correlations, and computed business insights.
+
+### Accounts and security
+- Register, sign in, and sign out.
+- Use server-managed sessions in HttpOnly cookies.
+- Protect state-changing requests with CSRF validation.
+- Keep datasets isolated by authenticated account.
+- Apply configurable rate limits to general, AI, and authentication requests.
+
+---
+
+## How it works
+
+```text
+React + TypeScript frontend
+          |
+          | /api/v1 requests
+          v
+       FastAPI
+          |
+          +----------------------+
+          |                      |
+          v                      v
+   Pandas / NumPy          DuckDB + SQLGlot
+   profiling, cleaning     validated read-only SQL
+   and calculations       over the active dataset
+          |                      |
+          +----------+-----------+
+                     |
+                     v
+          Structured results + evidence
+                     |
+                     v
+       Optional Gemini / Gemma explanation
+       (only after explicit user consent)
+```
+
+**Core design principle:** AI can help interpret questions, plan supported analysis, and explain calculated findings. It is not treated as the source of truth for numerical results. Python/Pandas or validated DuckDB SQL performs the calculations. Model-generated Python or shell commands are not executed.
+
+Raw dataset rows are not automatically sent to the AI provider. Provider requests are consent-gated and use bounded question/schema/context or computed aggregate findings as appropriate.
+
+---
+
+## Technology stack
+
+| Layer | Technologies |
+|---|---|
+| Frontend | React, TypeScript, Vite |
+| Styling and UI | Tailwind CSS 4, custom component system, Lucide |
+| Visualization | Plotly |
+| Frontend tests | Vitest, Testing Library, jsdom |
+| Backend API | Python, FastAPI, Pydantic, Uvicorn |
+| Data processing | Pandas, NumPy |
+| Analytical SQL | DuckDB, SQLGlot |
+| Metadata storage | SQLite by default; PostgreSQL supported through `DATABASE_URL` |
+| File ingestion | Pandas, openpyxl |
+| Reports | ReportLab |
+| AI integration | Google Gemini `generateContent` API with a configurable Gemma model |
+| Deployment | Vercel (frontend), Render (backend) |
+
+---
+
+## Application screens
+
+The workspace includes:
+
+- Overview
+- Data preview
+- Data quality
+- Explore
+- AI insights
+- AI Analyst
+- Analysis history
+- Report history
+- Cleaning history
+
+---
+
+## Getting started locally
+
+### Prerequisites
+
+- Python 3.11 or newer
+- Node.js 20 or newer
+- npm
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/YOUR-USERNAME/YOUR-REPOSITORY.git
+cd YOUR-REPOSITORY
+```
+
+### 2. Configure backend environment
+
+Create a local environment file from the example:
 
 ```bash
 cp .env.example .env
+```
+
+Set the values you need in `.env`. At minimum, configure a server-side Gemini API key if you want provider-powered explanations and Analyst planning:
+
+```env
+LLM_PROVIDER=google_genai
+GEMMA_MODEL=gemma-4-26b-a4b-it
+GEMMA_API_KEY=your_gemini_api_key
+```
+
+Keep `.env` private. Never commit API keys or other secrets.
+
+### 3. Install backend dependencies
+
+From the repository root:
+
+```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r backend/requirements.txt
+```
+
+### 4. Install frontend dependencies
+
+```bash
 cd frontend
 npm ci
 cd ..
 ```
 
-In separate terminals, load the root environment file and start the API and frontend:
+### 5. Run the backend
+
+In a terminal from the repository root:
 
 ```bash
 set -a
 source .env
 set +a
+
 source .venv/bin/activate
 cd backend
 uvicorn app.main:app --reload --port 8001 --no-proxy-headers
 ```
 
+The API runs at `http://localhost:8001`.
+
+### 6. Run the frontend
+
+In a second terminal from the repository root:
+
 ```bash
 set -a
 source .env
 set +a
+
 cd frontend
 npm run dev -- --port 5174
 ```
 
-Open <http://localhost:5174>. The backend runs on port `8001` to avoid the common local port `8000`; the Vite development proxy forwards `/api` requests there by default. Change `INSIGHTAI_API_PROXY` if you use another backend address. API docs are available at <http://localhost:8001/docs>.
+Open **http://localhost:5174**.
 
-Uploaded files and SQLite metadata are stored in the repository's `./data` directory by default, independent of the working directory. An empty `DATABASE_URL` keeps local SQLite mode; set it to a PostgreSQL URL to use PostgreSQL metadata instead. The backend creates its schema at startup. `INSIGHTAI_DATA_DIR` controls uploaded file/version storage independently of the metadata database. Upload limits are configured with `INSIGHTAI_MAX_UPLOAD_BYTES`, `INSIGHTAI_MAX_ROWS`, and `INSIGHTAI_MAX_COLUMNS`. The API permits the Vite origin by default; configure `INSIGHTAI_CORS_ORIGINS` for another local frontend origin.
+The Vite development proxy forwards `/api` requests to the backend at `http://localhost:8001` by default. Set `INSIGHTAI_API_PROXY` if your local backend uses a different address.
 
-Example local PostgreSQL URL (replace credentials and URL-encode special characters):
+### Local data
 
-```env
-DATABASE_URL=postgresql://insightai:your-password@localhost:5432/insightai
+By default, uploaded files and SQLite metadata are stored under the repository's `data/` directory. This directory is ignored by Git.
+
+- `INSIGHTAI_DATA_DIR` controls uploaded-file and version storage.
+- An empty `DATABASE_URL` uses SQLite for metadata.
+- Setting `DATABASE_URL` switches metadata persistence to PostgreSQL; it does not automatically migrate existing SQLite records.
+
+---
+
+## Environment variables
+
+The repository includes `.env.example` with the full set of configurable variables. Common settings include:
+
+| Variable | Purpose |
+|---|---|
+| `INSIGHTAI_ENV` | Application environment (`development` or `production`) |
+| `INSIGHTAI_DATA_DIR` | Directory used for uploaded files and dataset versions |
+| `INSIGHTAI_CORS_ORIGINS` | Comma-separated allowed browser origins |
+| `INSIGHTAI_COOKIE_SECURE` | Marks authentication cookies as HTTPS-only |
+| `INSIGHTAI_RATE_LIMIT_HASH_KEY` | Secret used to HMAC client identifiers for rate limiting |
+| `INSIGHTAI_TRUSTED_PROXY_CIDRS` | Exact trusted proxy ingress CIDR ranges; required in production |
+| `INSIGHTAI_MAX_UPLOAD_BYTES` | Maximum upload size in bytes |
+| `INSIGHTAI_MAX_ROWS` | Maximum accepted dataset rows |
+| `INSIGHTAI_MAX_COLUMNS` | Maximum accepted dataset columns |
+| `INSIGHTAI_HISTORY_RETENTION_DAYS` | Retention for saved Analyst history; `0` retains history |
+| `DATABASE_URL` | Optional PostgreSQL metadata database connection |
+| `LLM_PROVIDER` | AI provider adapter (`google_genai`) |
+| `GEMMA_MODEL` | Configured Gemma model identifier |
+| `GEMMA_API_KEY` | Server-side provider API key |
+| `LLM_TIMEOUT_SECONDS` | Provider request timeout |
+| `LLM_MAX_RETRIES` | Provider retry limit |
+| `VITE_API_URL` | Frontend API base path; defaults to `/api/v1` |
+
+Do not expose `GEMMA_API_KEY`, database credentials, or rate-limit secrets as `VITE_*` variables. Vite variables are bundled into client-side code.
+
+---
+
+## Deployment
+
+### Current demo architecture
+
+```text
+GitHub repository
+      |
+      +--------------------+
+      |                    |
+      v                    v
+    Vercel               Render
+  React frontend       FastAPI backend
+      |                    |
+      +---- /api proxy ----+
 ```
 
-Changing the metadata database does not migrate existing SQLite records. Back up and migrate existing metadata before switching a populated workspace.
+- **Frontend:** https://data-craft-ai-studio.vercel.app
+- **Backend:** Render Web Service
+- **API routing:** The frontend uses `/api/v1`; Vercel rewrites `/api/:path*` to the Render backend.
+- **CORS:** Configure `INSIGHTAI_CORS_ORIGINS` on Render to include the exact Vercel origin: `https://data-craft-ai-studio.vercel.app`.
 
-## Docker
+### Vercel frontend setup
 
-Build and run the containerized frontend/API with PostgreSQL metadata and persistent file/database volumes:
+Import the GitHub repository into Vercel and configure:
 
-```bash
-docker compose up --build
+| Setting | Value |
+|---|---|
+| Framework preset | Vite |
+| Root directory | `frontend` |
+| Build command | `npm run build` |
+| Output directory | `dist` |
+| Install command | `npm install` |
+
+Create `frontend/vercel.json` and replace the destination hostname with your Render service hostname:
+
+```json
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://YOUR-RENDER-SERVICE.onrender.com/api/:path*"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}
 ```
 
-Open <http://localhost:3000>. `docker compose down` stops the services; uploaded files remain in `insightai-data` and PostgreSQL metadata remains in `insightai-postgres`. The sample `POSTGRES_PASSWORD` is only for local development; replace it with a strong secret outside local development. Existing SQLite Compose metadata is not migrated automatically. The application stores files on a local volume; production deployments should use durable object storage and configure PostgreSQL backups, TLS, and secret management.
+The frontend API client defaults to `/api/v1`, so `VITE_API_URL` can remain unset for this deployment.
 
-The Compose Nginx frontend sets basic browser security headers and allows up to 130 seconds for API responses, above the backend provider timeout limit. TLS is not terminated by this Compose stack; use HTTPS at a trusted reverse proxy and enable secure cookies (`INSIGHTAI_ENV=production` and `INSIGHTAI_COOKIE_SECURE=true`) when deploying behind it.
+### Render backend setup
 
-Run a read-only deployment smoke check against Docker Compose or the local Vite UI:
+Create a Render Web Service connected to the same GitHub repository:
 
-```bash
-python scripts/deployment_smoke.py --base-url http://localhost:3000
-# Local development:
-python scripts/deployment_smoke.py --base-url http://127.0.0.1:5174
-```
+| Setting | Value |
+|---|---|
+| Root directory | `backend` |
+| Runtime | Python |
+| Build command | `pip install -r requirements.txt` |
+| Start command | `uvicorn app.main:app --host 0.0.0.0 --port $PORT --no-proxy-headers` |
+| Instance | Free (for the demo) |
 
-The check confirms the UI app shell, frontend-to-API health proxy, that dataset listing requires authentication, and (when served by Nginx or Uvicorn) the configured browser security headers. It does not create, modify, or delete datasets.
+Configure the required application environment variables in the Render dashboard. Add `GEMMA_API_KEY` as a secret if provider-powered features are enabled. Set `INSIGHTAI_CORS_ORIGINS` to the exact Vercel origin.
 
-## Render deployment (prepared, not deployed)
+### Free-tier storage limitation
 
-[`render.yaml`](render.yaml) defines a single Docker web service that serves the React app and FastAPI API from one origin, a private managed PostgreSQL database, and a 10 GB persistent disk mounted at `/data`. The single-origin setup preserves the app's same-origin session-cookie behavior. [`Dockerfile.render`](Dockerfile.render) builds the frontend and runs the API as a non-root user; the disk holds uploaded dataset files while PostgreSQL holds metadata.
+The current demo intentionally uses temporary Render filesystem storage and local SQLite metadata, with no persistent disk. Render free instances have an ephemeral filesystem and can spin down after inactivity. Consequently:
 
-This Blueprint has only been parsed and tested as a local Docker image; it has **not** been applied or deployed. It requests paid Render plans (`1c-2g` web service and `0.5c-1g` database), plus persistent storage. Review current Render pricing, region availability, and the Blueprint in your Render account before provisioning. This workspace has no Git metadata, so first publish the project to a connected Git repository. Then create a Render Blueprint from that repository and provide `INSIGHTAI_TRUSTED_PROXY_CIDRS` with the verified ingress CIDRs; the app intentionally refuses production startup when this is missing. Do not guess or broadly trust proxy ranges. The Blueprint generates a stable rate-limit HMAC secret. Add `GEMMA_API_KEY` as a server-side secret only if enabling provider calls; keep it out of source, build arguments, and client-side variables.
+- Uploaded datasets and generated files are temporary.
+- SQLite user accounts, sessions, dataset metadata, and history are also temporary.
+- Files and records can disappear after a restart, redeploy, or spin-down.
+- A sleeping free instance may take time to respond to the first request.
 
-Render documents [daily encrypted snapshots for persistent disks](https://render.com/docs/disks#disk-snapshots) (seven-day availability) and [point-in-time recovery for paid PostgreSQL](https://render.com/docs/postgresql-backups), with recovery window depending on workspace plan. Before production use, confirm current retention/pricing in the dashboard, create an off-platform backup of uploaded files and a logical database export, and rehearse restoring both. Backups contain user data and must be access-controlled. After deployment, run `scripts/deployment_smoke.py --base-url https://<your-render-service>` and separately verify authenticated upload, cleaning/versioning, analysis, export, persistence across restarts, and backup/recovery. Public testing and a restore rehearsal remain outstanding.
+This setup is suitable for a quick portfolio demonstration with disposable test data, not for durable multi-user use. For persistent deployment, move metadata to managed PostgreSQL and uploaded files to durable object storage or a persistent disk.
 
-## API
+### Production security note
 
-- `GET /api/v1/health`
-- `POST /api/v1/auth/register` — create an account with an email and password of at least 12 characters; sets the session and CSRF cookies.
-- `POST /api/v1/auth/login` — authenticate with email and password; sets fresh session and CSRF cookies.
-- `GET /api/v1/auth/me` — current account; requires a valid session cookie.
-- `POST /api/v1/auth/logout` — revoke current session; requires session cookie and CSRF header.
-- `POST /api/v1/datasets` — multipart field `file`
-- `GET /api/v1/datasets`
-- `GET /api/v1/datasets/{dataset_id}`
-- `DELETE /api/v1/datasets/{dataset_id}` — permanently deletes the original upload, all versions, cleaning audit records, and Analyst history. The dashboard requires typing the dataset name to confirm.
-- `GET /api/v1/datasets/{dataset_id}/preview?limit=25&offset=0`
-- `GET /api/v1/datasets/{dataset_id}/profile`
-- `GET /api/v1/datasets/{dataset_id}/analytics` — descriptive statistics, quality score, correlations, and chart recommendations
-- `POST /api/v1/datasets/{dataset_id}/charts` — validated chart specification (`bar`, `line`, `scatter`, or `histogram`); optionally accepts an exact categorical filter (`filter_column` and `filter_value`)
-- `POST /api/v1/datasets/{dataset_id}/anomalies` — IQR anomaly candidates; optional JSON body `{"columns":["revenue"]}`
-- `GET /api/v1/datasets/{dataset_id}/business-insights` — deterministic business findings from the active dataset version; no model call.
-- `POST /api/v1/datasets/{dataset_id}/business-insights/explanations` — Gemma explanation/recommendation for calculated findings; requires `{"provider_data_consent":true}`.
-- `POST /api/v1/datasets/{dataset_id}/business-insights/follow-up` — evidence-limited follow-up; requires `{"question":"What should I review?","provider_data_consent":true}`.
-- `POST /api/v1/datasets/{dataset_id}/analyst` — consent-gated Gemma analysis; body: `{"question":"What is the average revenue?","provider_data_consent":true,"mode":"auto"}`. Modes: `auto`, `tool`, or `sql`; defaults to `tool`.
-- `GET /api/v1/datasets/{dataset_id}/analyst/sessions` — list named sessions for this dataset.
-- `POST /api/v1/datasets/{dataset_id}/analyst/sessions` — create a named session; body: `{"title":"Revenue follow-up"}`.
-- `GET /api/v1/datasets/{dataset_id}/analyst/sessions/{session_id}` — reopen a session and its last 100 turns.
-- `GET /api/v1/datasets/{dataset_id}/download` — original file, byte-for-byte
-- `GET /api/v1/datasets/{dataset_id}/export.csv` — active version as spreadsheet-safe CSV; text values beginning with formula markers are escaped.
-- `GET /api/v1/datasets/{dataset_id}/report.pdf` — downloadable summary of active-version quality, schema, numeric statistics, correlations, deterministic business insights, severity, supporting metrics, and compact trend/segment charts. Pass `?version=N` to regenerate the report for an existing version. Model-generated narratives are not included.
-- `GET /api/v1/datasets/{dataset_id}/versions`
-- `POST /api/v1/datasets/{dataset_id}/cleaning/proposals`
-- `POST /api/v1/datasets/{dataset_id}/cleaning/preview`
-- `POST /api/v1/datasets/{dataset_id}/cleaning/operations/{operation_id}/approve`
-- `POST /api/v1/datasets/{dataset_id}/cleaning/operations/{operation_id}/reject`
-- `POST /api/v1/datasets/{dataset_id}/cleaning/apply`
-- `GET /api/v1/datasets/{dataset_id}/cleaning/log`
-- `POST /api/v1/datasets/{dataset_id}/restore-original`
+The current demo configuration was adjusted to get the free Render instance running while the trusted-proxy ingress configuration is unresolved. Treat the deployment as a **demonstration environment**, not a production-hardened service.
 
-All endpoints other than health and account registration/login require an authenticated session. Mutating requests also require the CSRF cookie value in `X-CSRF-Token`; the frontend client does this automatically. Dataset APIs return 404 for datasets owned by another user. Every API response includes an `X-Request-ID` header. Errors use an `{ "error": { "code": "...", "message": "...", "request_id": "..." } }` envelope with the same ID; unexpected server errors return a generic message without internal exception details. Profiling values are calculated by Pandas/NumPy; no LLM output is used for metrics.
+Before using production mode:
 
-## Tests and checks
+1. Set `INSIGHTAI_ENV=production`.
+2. Keep `INSIGHTAI_COOKIE_SECURE=true` behind HTTPS.
+3. Configure a strong, stable `INSIGHTAI_RATE_LIMIT_HASH_KEY`.
+4. Set `INSIGHTAI_TRUSTED_PROXY_CIDRS` to the exact verified ingress CIDRs for the trusted proxy in front of the app. Do not guess these ranges and never trust `0.0.0.0/0` or `*`.
+5. Review account lifecycle controls, backups, retention, and data protection.
+6. Use durable storage for database metadata and uploaded datasets.
+
+The application intentionally refuses production startup when required security settings are missing.
+
+---
+
+## API overview
+
+All API routes are prefixed with `/api/v1`.
+
+| Area | Example endpoints |
+|---|---|
+| Health | `GET /health` |
+| Authentication | `POST /auth/register`, `POST /auth/login`, `GET /auth/me`, `POST /auth/logout` |
+| Datasets | `POST /datasets`, `GET /datasets`, `GET /datasets/{dataset_id}` |
+| Preview and profile | `GET /datasets/{dataset_id}/preview`, `GET /datasets/{dataset_id}/profile` |
+| Analytics | `GET /datasets/{dataset_id}/analytics`, `POST /datasets/{dataset_id}/charts`, `POST /datasets/{dataset_id}/anomalies` |
+| Cleaning | `POST /datasets/{dataset_id}/cleaning/proposals`, `POST /datasets/{dataset_id}/cleaning/apply` |
+| Business insights | `GET /datasets/{dataset_id}/business-insights` |
+| AI Analyst | `POST /datasets/{dataset_id}/analyst` |
+| Exports | `GET /datasets/{dataset_id}/export.csv`, `GET /datasets/{dataset_id}/report.pdf` |
+| Versions | `GET /datasets/{dataset_id}/versions`, `POST /datasets/{dataset_id}/restore-original` |
+
+Most endpoints require an authenticated session. Mutating requests also require the CSRF token; the frontend API client attaches it automatically.
+
+The health endpoint is public. API documentation may be protected by the authentication middleware in the deployed configuration.
+
+---
+
+## Testing and quality checks
+
+### Backend tests
 
 ```bash
 cd backend
 python -m pytest
+```
+
+Optional benchmark tests:
+
+```bash
 python -m pytest tests/test_business_insights_benchmark.py -v
 python -m pytest tests/test_analyst_benchmark.py -v
-INSIGHTAI_TEST_DATABASE_URL='postgresql://user:password@localhost:5432/insightai_test' python -m pytest tests/test_postgres_integration.py
-cd ../frontend
+```
+
+PostgreSQL integration tests require a dedicated test database:
+
+```bash
+INSIGHTAI_TEST_DATABASE_URL='postgresql://user:password@localhost:5432/insightai_test' \
+python -m pytest tests/test_postgres_integration.py
+```
+
+### Frontend tests and build
+
+```bash
+cd frontend
 npm test
 npm run lint
 npm run build
 ```
 
-Run the offline Analyst evaluation from the project root (synthetic data only; no provider call):
+### Deployment smoke test
+
+From the repository root:
 
 ```bash
-PYTHONPATH=backend ./.venv/bin/python scripts/run_analyst_evaluation.py
+python scripts/deployment_smoke.py --base-url https://YOUR-VERCEL-DOMAIN.vercel.app
 ```
 
-The JSON report measures exact deterministic tool routing, refusal of ambiguous questions, and pass/reject behavior for a small known-safe/known-blocked SQL set. It is a regression check, not proof of SQL security or a live Gemma quality/latency evaluation.
+The smoke test checks the application shell, frontend-to-API health proxy, authentication requirement for dataset listing, and applicable security headers. It does not create, modify, or delete datasets.
 
-## Architecture and safeguards
+---
 
-- Uploads are read with a strict size cap; extensions are checked against file structure, CSV encoding is validated, and `.xlsx` expansion size/compression ratio is bounded.
-- Storage uses server-generated UUID filenames rather than client-provided paths.
-- The source file is written atomically and never overwritten by profiling.
-- Model-generated Python/shell execution is not exposed. SQL is parsed and constrained before read-only execution. Authentication uses application-managed scrypt password hashes and opaque server-side sessions; it is not a substitute for email verification, MFA, or production identity-provider review.
-- The quality score is `70% completeness + 30% duplicate-free rows`. Correlations are pairwise Pearson coefficients. Anomalies use the 1.5×IQR rule and are candidates for review, not confirmed errors.
-- Chart requests accept only known columns with compatible inferred types. Results are bounded; large scatter/time-series results are deterministically sampled.
-- The AI Analyst sends the user's question and column names/types to Google Gemini only after explicit per-question consent when model planning is needed. For a named session, consent also covers up to five recent session questions and bounded answers, which can include computed results. Dataset rows/cell values are not automatically attached; users should not include sensitive values in questions. The model proposes a constrained tool or SQL query; calculations/results come from Python or DuckDB. Clear questions can route locally, and fixed SQL fallback templates are validated by the same SQL checks.
-- Business-insight calculations and charts come from Python over the active version. Gemma explanations/follow-ups are separate, require explicit consent, and receive computed aggregate findings (including grouped labels), not raw dataset rows. Returned evidence IDs are checked against the computed metrics; model prose is advisory and does not replace the displayed calculations. If Gemma is unavailable, the UI labels deterministic summaries and review guidance rather than presenting them as generated prose.
-- SQL accepts one `SELECT` over `active_dataset`, checks all identifiers and functions, blocks joins/CTEs/subqueries/table functions, disables DuckDB external access, and caps query time, memory, and returned rows. The generated SQL is returned for inspection.
-- The analyst provider key is read from `GEMMA_API_KEY` on the server. If it is unset, common supported analyses and SQL templates can still run locally; requests without a safe deterministic interpretation return an explicit provider error.
-- Dataset deletion removes associated metadata and every stored version file. Files are staged before metadata deletion and restored if the metadata transaction fails. The dashboard requires an exact dataset-name confirmation; deletion is permanent and has no recovery path.
-- API responses include a generated request ID header; error envelopes contain the same ID. API-backed UI error messages display that ID for support reports. Unexpected errors are logged with the ID and exception type, while clients receive a generic message without exception details.
-- API request logs are structured JSON and contain only request ID, method, route template, status, and elapsed time. Database-backed per-client rate limits return a standard 429 error and `Retry-After`; PostgreSQL shares the atomic counters across application instances.
-- SQLite is the local default; set `DATABASE_URL` to PostgreSQL for relational metadata persistence. `docker compose up --build` provisions PostgreSQL and separate persistent volumes for metadata and uploaded dataset files. The PostgreSQL integration test exercises upload, approved cleaning/versioning, exports, and analyst history.
-- User records, hashed sessions, and dataset owner IDs are persisted in the metadata database. Existing ownerless datasets remain hidden unless `INSIGHTAI_LEGACY_OWNER_EMAIL` matches an account; changing metadata storage does not migrate owner identities or assign ownership automatically.
-- One-off Analyst history is stored in the configured metadata database only when the user opts in for that question. Named-session turns are saved automatically and remain scoped to their dataset. Both retain bounded responses, including SQL result rows, so saved answers can be reopened. Use the dashboard's clear-session control to clear the active browser view; it does not delete saved history or named sessions.
-- `INSIGHTAI_HISTORY_RETENTION_DAYS=0` keeps saved Analyst history indefinitely by default. When set to a positive number, startup cleanup removes old one-off results and old named sessions/turns from the metadata database; it never deletes datasets, version files, or cleaning audit logs.
-- Dataset access is isolated by authenticated account, but local files/database are not encrypted at rest. Do not use this prototype for sensitive production datasets without further deployment/security review.
+## Project structure
 
-## Roadmap / remaining requirements
+```text
+.
+├── backend/
+│   ├── app/
+│   │   ├── main.py
+│   │   ├── schemas.py
+│   │   ├── storage.py
+│   │   ├── profiling.py
+│   │   ├── cleaning.py
+│   │   ├── analytics.py
+│   │   ├── business_insights.py
+│   │   ├── analyst.py
+│   │   ├── sql_analysis.py
+│   │   ├── llm_provider.py
+│   │   ├── csv_export.py
+│   │   └── reports.py
+│   ├── tests/
+│   └── requirements.txt
+├── frontend/
+│   ├── src/
+│   ├── public/
+│   ├── package.json
+│   ├── package-lock.json
+│   └── vite.config.ts
+├── docs/
+├── scripts/
+├── .env.example
+├── Dockerfile.render
+├── docker-compose.yml
+├── pytest.ini
+└── README.md
+```
 
-1. Publish the project to a connected Git repository, validate the prepared Render Blueprint in Render, review its paid-resource pricing, then deploy and run an end-to-end public smoke test. No public deployment exists yet.
-2. Configure a dedicated PostgreSQL test database for repeatable CI; local Compose PostgreSQL integration passed using a uniquely named temporary schema.
-3. Before public use, configure verified trusted ingress CIDRs and the generated rate-limit HMAC secret in Render; arrange off-platform database/file backups and rehearse restoring them. Add a dedicated gateway with stable proxy ranges if the host does not provide verifiable ingress CIDRs.
-4. Evaluate live Gemma explanations and tool choices on a reviewed benchmark with accuracy, latency, and failure metrics; the checked-in offline benchmark does not make provider calls.
+---
 
-Account lifecycle hardening (email verification, password recovery, MFA, and identity-provider integration) is intentionally out of scope for this portfolio build. The current account system is suitable for local demonstration/testing only and is not represented as production-ready.
+## Design and analytical safeguards
 
-The provider adapter uses the Gemini `generateContent` REST API and validates constrained tool/SQL proposals before execution. Gemma 4 model availability is documented by [Google](https://ai.google.dev/gemma/docs/core/gemma_on_gemini_api); verify quotas, retention policy, and the current provider contract before deployment. Keep the provider key server-side and see [`docs/gemma-4-integration.md`](docs/gemma-4-integration.md).
+- Original uploaded datasets are preserved; cleaning operations create versioned copies.
+- Cleaning changes require explicit approval.
+- Dataset file names and storage paths are generated by the server.
+- SQL analysis is restricted to validated, read-only queries against the active dataset.
+- DuckDB query execution is bounded by timeout, memory, and result-row limits.
+- AI-generated code is not executed.
+- Numerical metrics and chart data are computed by Python/Pandas or validated SQL—not invented by the language model.
+- AI explanations are advisory and require explicit user consent.
+- Dataset access is scoped to the authenticated owner.
+- Error responses include request IDs to help trace issues without exposing internal exception details.
+
+---
+
+## Documentation
+
+Additional project documentation is available in [`docs/`](docs/):
+
+- Product requirements: [`docs/prd.md`](docs/prd.md)
+- Technical requirements: [`docs/trd.md`](docs/trd.md)
+- Application flow: [`docs/app-flow.md`](docs/app-flow.md)
+- UI/UX design: [`docs/ui-ux-design.md`](docs/ui-ux-design.md)
+- Dashboard layout: [`docs/dashboard-layout.md`](docs/dashboard-layout.md)
+- Backend schema: [`docs/backend-schema.md`](docs/backend-schema.md)
+- Implementation plan: [`docs/implementation-plan.md`](docs/implementation-plan.md)
+- Gemma integration: [`docs/gemma-4-integration.md`](docs/gemma-4-integration.md)
+
+---
+
+## Known limitations
+
+- The free Render demo uses ephemeral local storage; data persistence is not guaranteed.
+- Free hosting services may sleep or pause after inactivity.
+- Account email verification, password reset, MFA, and external identity-provider login are not implemented.
+- Live AI provider availability, rate limits, and model behavior depend on the configured Gemini API account and model availability.
+- The current demo has not been hardened for sensitive or production workloads.
+
+---
+
+## License
+
+## License
+
+This project is licensed under the MIT License.
+See the [LICENSE](LICENSE) file for details.
